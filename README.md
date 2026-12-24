@@ -70,6 +70,7 @@ somewhere safe: without it, account numbers and stored statements cannot be read
 
 - **Ubuntu server:** put the code in `/opt/bankrecon` with its `.venv`, install
   `deploy/bankrecon.service` and `deploy/nginx.conf`, and schedule `deploy/backup.sh`.
+- **Public demo:** `render.yaml` runs dummy data only on Render; it resets at every start.
 - **Docker:** `docker compose -f deploy/docker-compose.yml up -d --build`, with nginx in front.
 
 Then create the first administrator: `python -m app.cli create-admin admin.user "Admin Name"`.

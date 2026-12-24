@@ -138,7 +138,7 @@ def _check_year(year: str) -> tuple[date, date]:
     return fiscal_bounds(year)
 
 
-def _completed(query: Select[Any], year: str) -> Select[Any]:
+def _completed(query: Any, year: str) -> Select[Any]:
     start, end = _check_year(year)
     return query.join(Reconciliation, ReconDetail.recon_id == Reconciliation.id).where(
         Reconciliation.status == STATUS_COMPLETED, ReconDetail.date.between(start, end)
@@ -196,7 +196,7 @@ def bank_labels(db: Session) -> dict[int, str]:
 
 
 def _lines_query(year: str) -> Select[Any]:
-    query: Select[Any] = (
+    query = (
         select(
             ReconDetail.date,
             Reconciliation.bank_id,

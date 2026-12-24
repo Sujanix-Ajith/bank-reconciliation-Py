@@ -131,7 +131,7 @@ def test_post_without_the_form_token_is_refused(browser, db):
 def test_idle_session_expires(browser, db):
     """UT_BANKRECON_12 step 4, VD_BR_018"""
     session = db.scalars(select(UserSession)).one()
-    session.last_seen = datetime.now() - timedelta(minutes=30)
+    session.last_seen = datetime.now() - timedelta(minutes=30, seconds=1)
     db.commit()
     assert "Sign in" in browser.get("/recon").text
 
