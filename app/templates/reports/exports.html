@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Large exports{% endblock %}
+{% block content %}
+{% if jobs %}<div class="table"><table><thead><tr><th>Statement</th><th>Requested</th><th>Status</th><th><span class="hidden">Actions</span></th></tr></thead><tbody>
+{% for j in jobs %}<tr><td>{{ j.title }}<div class="muted">{{ j.file_name }}</div></td><td class="nowrap">{{ j.created_at.strftime('%d-%m-%Y %H:%M') }}</td><td><span class="chip {{ {'ready': 'good', 'running': 'blue'}.get(j.status, 'warn') }}">{{ j.status|capitalize }}</span></td><td>{% if j.status == 'ready' %}<a class="btn" href="/exports/{{ j.id }}">{{ icon('download') }}Download</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><strong>No large exports</strong>A statement of more than 50,000 rows is prepared here. Smaller ones download at once.</div>{% endif %}
+{% endblock %}

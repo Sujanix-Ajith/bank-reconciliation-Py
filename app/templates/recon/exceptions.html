@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status %}
+{% import "recon/_lines.html" as ui %}
+{% block title %}Exceptions{% endblock %}
+{% block body_class %}{{ 'with-panel' if recon and lines }}{% endblock %}
+{% block actions %}{% if recon %}<a class="btn" href="/recon/{{ recon.id }}">Open the statement</a>{% endif %}{% endblock %}
+{% block content %}
+<form class="toolbar" method="get">
+  <div><select name="bank_id" aria-label="Bank" required><option value="">Select the bank</option>{% for b in banks %}<option value="{{ b.id }}" {% if b.id == bank_id %}selected{% endif %}>{{ b.bank_name }}, {{ b.branch }}</option>{% endfor %}</select></div>
+  <div><select name="month" aria-label="Month" required><option value="">Month</option>{% for m in months %}<option value="{{ loop.index }}" {% if loop.index|string == month %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  <div><select name="year" aria-label="Year" required><option value="">Year</option>{% for y in years %}<option {% if y|string == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+  <button class="btn primary">Load</button>
+  {% if recon %}<span class="muted">Untagged lines: {{ counts.untagged }} of {{ counts.total }}</span>{% endif %}
+</form>
+{% if recon and lines %}{{ ui.table(lines, paths, true) }}{% if pages > 1 %}<p class="hint">The first 100 lines are shown. The rest follow as you tag them.</p>{% endif %}
+{% elif recon %}<div class="empty"><strong>No untagged lines</strong>{{ bank_label }}, {{ recon.month|month }}<br><a class="btn primary" href="/recon/{{ recon.id }}">Open the statement</a></div>
+{% elif searched %}<div class="empty"><strong>No records found</strong>There is no statement for this bank and month.</div>
+{% elif open_items %}
+<div class="table"><table><thead><tr><th>Month</th><th>Bank</th><th>Status</th><th class="num">Untagged</th></tr></thead><tbody>
+{% for r, n in open_items %}<tr><td><a href="?bank_id={{ r.bank_id }}&month={{ r.month.month }}&year={{ r.month.year }}">{{ r.month|month }}</a></td><td>{{ r.bank.bank_name }}</td><td>{{ status(r) }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><strong>No untagged lines</strong>Every uploaded statement is fully tagged.</div>{% endif %}
+{% endblock %}
+{% block panel %}{% if recon and lines %}{{ ui.panel(recon, categories, vendors, projects, 'exceptions', '', csrf_token, recon.is_completed) }}{% endif %}{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, select, text, pager %}
+{% block title %}{{ {'annual': 'Annual Statement', 'vendor': 'Vendor Statement', 'category': 'Category Wise Statement'}[kind] }}{% endblock %}
+{% block body_class %}with-panel panel-first{{ ' panel-closed' if statement }}{% endblock %}
+{% block actions %}{% if statement %}<button class="btn" id="panel-toggle" aria-expanded="false">{{ icon('tune') }}Filters</button>{% endif %}{% if statement and statement.rows %}
+<a class="btn" href="?{{ dict(query, format='xlsx')|urlencode }}">{{ icon('table_view') }}Excel</a><a class="btn" href="?{{ dict(query, format='pdf')|urlencode }}">{{ icon('picture_as_pdf') }}PDF</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not statement %}<div class="empty"><strong>Choose what to show</strong>Set the filters and generate the statement.</div>
+{% elif not statement.rows and not statement.balances %}<div class="empty"><strong>No records found</strong>{{ statement.subtitle }}. Only months that are marked complete are included.</div>
+{% else %}
+<p class="muted">{{ statement.subtitle }}</p>
+<dl class="figures"><div><dt>Debit</dt><dd>{{ statement.debit|inr }}</dd></div><div><dt>Credit</dt><dd>{{ statement.credit|inr }}</dd></div><div><dt>Transactions</dt><dd>{{ statement.line_count }}</dd></div></dl>
+{% if rows %}<div class="table"><table><thead><tr><th>Sl No</th><th>Date</th><th>Bank</th><th>Narration</th><th>Vendor</th><th>Project</th><th>Category</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+{% for r in rows %}{% if r.kind == 'line' %}<tr><td class="num">{{ r.number }}</td><td class="nowrap">{{ r.day.strftime('%d-%m-%Y') }}</td><td>{{ r.bank }}</td><td class="narration">{{ r.narration }}</td><td>{{ r.vendor }}</td><td>{{ r.project }}</td><td>{{ r.category }}</td><td class="num">{{ r.debit|inr if r.debit }}</td><td class="num">{{ r.credit|inr if r.credit }}</td></tr>
+{% elif r.kind == 'head' %}<tr class="head"><td colspan="9"><div class="d{{ r.depth }}">{{ r.label }}</div></td></tr>
+{% else %}<tr class="subtotal"><td colspan="7"><div class="d{{ r.depth }}">{{ r.label }}</div></td><td class="num">{{ r.debit|inr }}</td><td class="num">{{ r.credit|inr }}</td></tr>{% endif %}{% endfor %}
+{% if page_no == pages %}<tr class="total"><td colspan="7">Total</td><td class="num">{{ statement.debit|inr }}</td><td class="num">{{ statement.credit|inr }}</td></tr>{% endif %}</tbody></table></div>
+{{ pager(request.url.path, query, page_no, pages) }}{% endif %}
+{% if statement.balances %}<section class="section"><h2>Month-wise bank balances</h2><div class="table"><table><thead><tr><th>Bank</th><th>Month</th><th class="num">Opening Balance</th><th class="num">Closing Balance</th></tr></thead><tbody>
+{% for b in statement.balances %}<tr><td>{{ b.bank }}</td><td class="nowrap">{{ b.month }}</td><td class="num">{{ b.opening|inr }}</td><td class="num">{{ b.closing|inr }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endif %}
+{% endblock %}
+{% block panel %}<aside class="panel"><h2>Filters</h2><form method="get">
+  {{ select('year', 'Financial Year', years|zip(years)|list, year) }}
+  {% if kind == 'vendor' %}{{ select('vendor_id', 'Vendor', vendors|map(attribute='id')|zip(vendors|map(attribute='vendor_name'))|list, vendor_id, empty='Select the vendor', required=true) }}{% endif %}
+  {% if kind == 'category' %}
+  <div class="field"><label for="level">Category Level</label><select id="level" name="level">{% for n in range(1, 7) %}<option value="{{ n }}" {% if n == level %}selected{% endif %}>Level {{ n }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="category_id">Category</label><select id="category_id" name="category_id" data-level-source="level" required><option value="">Select the category</option>{% for c in categories %}<option value="{{ c.id }}" data-level="{{ c.level }}" {% if c.id == category_id %}selected{% endif %}>{{ c.path }}</option>{% endfor %}</select></div>{% endif %}
+  {% if kind != 'annual' %}
+  {{ select('bank_id', 'Bank', banks|map(attribute='id')|zip(banks|map(attribute='bank_name'))|list, bank_id, empty='All') }}
+  {{ select('project_id', 'Project', projects|map(attribute='id')|zip(projects|map(attribute='name'))|list, project_id, empty='All') }}
+  {{ text('q', 'Narration contains', q, type='search') }}{% endif %}
+  <button class="btn primary wide">Generate</button></form></aside>{% endblock %}

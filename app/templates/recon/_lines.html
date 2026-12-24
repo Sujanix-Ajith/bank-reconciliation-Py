@@ -1,0 +1,38 @@
+{% from "macros.html" import icon, csrf, pager, select, text %}
+{% macro table(lines, paths, compact=false) %}
+<div class="table dense"><table>
+  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all lines on this page"></th><th>No</th><th>Date</th><th>Narration</th><th class="num">Debit</th><th class="num">Credit</th>
+    {% if compact %}<th>Reason</th>{% else %}<th class="num">Bank Balance<br>Software Balance</th><th class="num">Diff</th><th>Tagging<br>Transaction / Bill month</th>{% endif %}</tr></thead>
+  <tbody>{% for l in lines %}<tr>
+    <td><input type="checkbox" name="line_id" form="tagging" value="{{ l.id }}" aria-label="Select line {{ l.line_no }}" data-category="{{ l.category_id or '' }}" data-vendor="{{ l.vendor_id or '' }}" data-project="{{ l.project_id or '' }}" data-trans="{{ l.trans_month.strftime('%Y-%m') }}" data-bill="{{ l.bill_month.strftime('%Y-%m') }}" data-pattern="{{ l.narration|normalise }}" {% if l.is_reversal %}data-reversal="1"{% endif %}></td>
+    <td class="num">{{ l.line_no }}</td><td class="nowrap">{{ l.date.strftime('%d-%m-%Y') }}</td>
+    <td class="narration">{{ l.narration }}{% if l.reference %}<div class="muted">{{ l.reference }}</div>{% endif %}</td>
+    <td class="num">{{ l.debit|inr if l.debit }}</td><td class="num">{{ l.credit|inr if l.credit }}</td>
+    {% if compact %}<td>{{ l.exception_reason or 'Matching not run' }}</td>{% else %}
+    <td class="num">{{ l.balance|inr }}<div class="muted">{{ l.software_balance|inr }}</div></td><td class="num">{{ l.balance_diff|inr }}</td>
+    <td>{% if l.is_reversal %}<span class="chip blue">Reversal</span>
+      {% elif l.category_id %}{{ paths[l.category_id] }}<div class="muted">{{ [l.vendor.vendor_name if l.vendor, l.project.name if l.project]|select|join(' · ') }}</div>
+      {% else %}<span class="chip warn">Untagged</span><div class="muted">{{ l.exception_reason }}</div>{% endif %}
+      <div class="muted">{{ l.trans_month|month }} / {{ l.bill_month|month }}</div></td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}
+
+{% macro panel(recon, categories, vendors, projects, view, q, token, completed) %}
+<aside class="panel"><h2>Tagging</h2>
+  <form id="tagging" method="post" action="/recon/{{ recon.id }}/tag">{{ csrf(token) }}<input type="hidden" name="view" value="{{ view }}"><input type="hidden" name="q" value="{{ q }}">
+    <p class="muted field" id="picked" aria-live="polite">Select lines in the table</p>
+    {{ select('category_id', 'Category', categories|map(attribute='id')|zip(categories|map(attribute='path'))|list, empty='Select the category') }}
+    {{ select('vendor_id', 'Vendor', vendors|map(attribute='id')|zip(vendors|map(attribute='vendor_name'))|list, empty='No vendor') }}
+    {{ select('project_id', 'Project', projects|map(attribute='id')|zip(projects|map(attribute='name'))|list, empty='No project') }}
+    <div class="pair">{{ text('trans_month', 'Transaction month', type='month') }}{{ text('bill_month', 'Bill month', type='month') }}</div>
+    <label class="check"><input type="checkbox" name="save_as_rule" value="1"><span>Save this tagging as a narration rule for future uploads</span></label>
+    <div id="rule-fields">
+      <div class="field"><label for="pattern">Narration contains</label><input id="pattern" name="pattern" autocomplete="off" class="mono"><p class="hint" id="pattern-note"></p></div>
+      {{ text('priority', 'Priority', 10, type='number', hint='1 is applied first.') }}</div>
+    <button class="btn primary wide" name="action" value="tag" data-needs="lines">{{ icon('sell') }}Save tagging</button>
+    <hr><p class="label">A debit and a credit of the same amount that cancel each other</p>
+    <button class="btn wide" name="action" value="pair" data-needs="pair" formnovalidate>{{ icon('swap_horiz') }}Mark as reversal</button>
+    {% if not completed %}<button class="btn wide hidden" name="action" value="unpair" data-needs="reversal" formnovalidate>{{ icon('undo') }}Undo reversal</button>{% endif %}
+  </form></aside>
+{% endmacro %}

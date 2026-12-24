@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text, select, toggle %}
+{% block title %}Vendor Master{% endblock %}
+{% block body_class %}with-panel{% endblock %}
+{% block content %}
+<div class="toolbar"><form class="search" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search name or code" aria-label="Search name or code"></form></div>
+{% if vendors %}
+<div class="table"><table>
+  <thead><tr><th>Ledger name</th><th>Type</th><th>GSTIN</th><th>PAN</th><th>Project</th><th>Contact</th><th><span class="hidden">Actions</span></th></tr></thead>
+  <tbody>{% for v in vendors %}<tr class="{{ 'off' if v.deleted_at }} {{ 'selected' if edit and edit.id == v.id }}">
+    <td>{{ v.vendor_name }}{% if v.deleted_at %} <span class="chip">Inactive</span>{% endif %}<div class="muted">{{ v.vendor_code }}</div></td>
+    <td>{{ v.vendor_type }}</td><td>{{ v.gstin }}</td><td>{{ v.pan }}</td><td>{{ v.project.name if v.project }}</td><td>{{ v.contact }}</td>
+    <td><div class="row-actions"><a class="icon-btn" title="Edit" aria-label="Edit {{ v.vendor_name }}" href="?edit={{ v.id }}">{{ icon('edit') }}</a>
+      {{ toggle('/masters/vendors/%s/active' % v.id, csrf_token, not v.deleted_at, v.vendor_name) }}</div></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><strong>{{ 'No records found' if q else 'No vendors yet' }}</strong>{{ 'Try another name or code.' if q else 'Fill in the form to add a vendor or client.' }}</div>{% endif %}
+{% endblock %}
+{% block panel %}
+{% set f = form or {} %}
+<aside class="panel">
+  <h2>{{ 'Edit' if edit else 'Add a' }} vendor or client{% if edit %}<a class="icon-btn" href="/masters/vendors" aria-label="Close">{{ icon('close') }}</a>{% endif %}</h2>
+  <form method="post" action="/masters/vendors{{ '/%s' % edit.id if edit }}">{{ csrf(csrf_token) }}
+    {{ select('vendor_type', 'Type', [('Vendor', 'Vendor'), ('Client', 'Client')], f.vendor_type, errors) }}
+    {{ text('vendor_name', 'Ledger name', f.vendor_name, errors, required=true) }}
+    {{ text('vendor_code', 'Code', f.vendor_code, errors, required=true) }}
+    {{ text('gstin', 'GSTIN', f.gstin, errors, placeholder='29ABCDE1234F1Z5') }}
+    {{ text('pan', 'PAN', f.pan, errors, placeholder='ABCDE1234F') }}
+    {{ select('project_id', 'Project', projects|map(attribute='id')|zip(projects|map(attribute='name'))|list, f.project_id, errors, empty='No project') }}
+    {{ text('bank_name', 'Bank', f.bank_name, errors) }}
+    {{ text('account_number', 'Account Number', f.account_number, errors, inputmode='numeric') }}
+    {{ text('ifsc_code', 'IFSC Code', f.ifsc_code, errors) }}
+    {{ text('contact', 'Contact', f.contact, errors) }}
+    {{ text('address', 'Address', f.address, errors) }}
+    <button class="btn primary wide">{{ 'Save changes' if edit else 'Add' }}</button></form>
+</aside>
+{% endblock %}

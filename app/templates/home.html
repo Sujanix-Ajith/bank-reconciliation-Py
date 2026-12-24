@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status %}
+{% block title %}Overview{% endblock %}
+{% block actions %}
+<form method="get"><select name="year" aria-label="Financial year" data-autosubmit>{% for y in years %}<option {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+{% if user.role == 'accounts' %}<a class="btn primary" href="/statements/upload">{{ icon('upload_file') }}Upload statement</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not banks %}
+<div class="empty"><strong>No bank accounts yet</strong>{% if user.role == 'accounts' %}Add the first bank account, then upload its statement.<br><a class="btn primary" href="/masters/banks">Add a bank</a>{% else %}The accounts team has not added a bank account.{% endif %}</div>
+{% elif not months %}
+<div class="empty"><strong>No records found</strong>Financial year {{ year }} has not started.</div>
+{% else %}
+<div class="table"><table>
+  <thead><tr><th>Month</th>{% for bank in banks %}<th>{{ labels[bank.id] }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for m in months %}<tr><td class="nowrap">{{ m|month }}</td>
+    {% for bank in banks %}{% set item = found.get((bank.id, m)) %}<td>
+      {% if item %}
+        {% if user.role == 'accounts' %}<a href="/recon/{{ item.id }}">{{ status(item) }}</a>{% else %}{{ status(item) }}{% endif %}
+        <div class="muted">{% if untagged.get(item.id) %}{{ untagged[item.id] }} untagged{% else %}Closing {{ item.closing_balance|inr }}{% endif %}</div>
+      {% else %}<span class="muted">Not uploaded</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

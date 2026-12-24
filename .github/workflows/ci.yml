@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only
+          MYSQL_DATABASE: bankrecon_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pci-only"
+          --health-interval 5s --health-retries 30
+    env:
+      MYSQL: mysql+pymysql://root:ci-only@127.0.0.1:3306
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: black --check .
+      - run: ruff check .
+      - run: mypy app migration
+      - name: Tests on SQLite with coverage
+        run: pytest -q -n auto --cov=app --cov=migration --cov-report=term --cov-fail-under=80
+      - name: Tests on MySQL 8
+        run: pytest -q
+        env:
+          TEST_DATABASE_URL: ${{ env.MYSQL }}/bankrecon_test?charset=utf8mb4
+      - name: Schema migration on MySQL 8
+        run: |
+          mysql -h 127.0.0.1 -uroot -pci-only -e "CREATE DATABASE bankrecon CHARACTER SET utf8mb4"
+          export DATABASE_URL="$MYSQL/bankrecon?charset=utf8mb4"
+          export ENCRYPTION_KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          alembic upgrade head
+          alembic check
+      - name: Production image starts
+        run: |
+          docker build -f deploy/Dockerfile -t bankrecon .
+          docker run -d --name app --network host \
+            -e DATABASE_URL="$MYSQL/bankrecon?charset=utf8mb4" \
+            -e ENCRYPTION_KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())") \
+            bankrecon
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/health || (docker logs app; exit 1)

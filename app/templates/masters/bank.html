@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text, select, toggle, problem, invalid %}
+{% block title %}Bank Master{% endblock %}
+{% block body_class %}with-panel{% endblock %}
+{% block content %}
+{% if banks %}
+<div class="table"><table>
+  <thead><tr><th>Bank Name</th><th>Account Number</th><th>IFSC Code</th><th>Type</th><th class="num">Opening Balance</th><th class="num">Closing Balance</th><th><span class="hidden">Actions</span></th></tr></thead>
+  <tbody>{% for bank in banks %}<tr class="{{ 'off' if bank.deleted_at }} {{ 'selected' if edit and edit.id == bank.id }}">
+    <td>{{ bank.bank_name }}{% if bank.deleted_at %} <span class="chip">Inactive</span>{% endif %}<div class="muted">{{ bank.branch }}</div></td>
+    <td class="nowrap">{{ bank.masked_account }}</td><td>{{ bank.ifsc_code }}</td><td>{{ bank.account_type }}</td>
+    <td class="num">{{ bank.opening_balance|inr }}</td><td class="num">{{ bank.closing_balance|inr }}</td>
+    <td><div class="row-actions">
+      <a class="icon-btn" title="Edit" aria-label="Edit {{ bank.bank_name }}" href="?edit={{ bank.id }}">{{ icon('edit') }}</a>
+      <a class="icon-btn" title="Set a month balance" aria-label="Set a month balance of {{ bank.bank_name }}" href="?edit={{ bank.id }}&panel=balance">{{ icon('calendar_month') }}</a>
+      {{ toggle('/masters/banks/%s/active' % bank.id, csrf_token, not bank.deleted_at, bank.bank_name) }}</div></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><strong>No bank accounts yet</strong>Fill in the form to add the first one.</div>{% endif %}
+{% endblock %}
+{% block panel %}
+<aside class="panel">
+{% if panel == 'balance' %}
+  {% set b = balance or {} %}
+  <h2>Month balance: {{ edit.bank_name }}<a class="icon-btn" href="/masters/banks" aria-label="Close">{{ icon('close') }}</a></h2>
+  <form method="post" action="/masters/banks/{{ edit.id }}/balance">{{ csrf(csrf_token) }}
+    {{ text('month', 'Month', b.month, errors, type='month', required=true, hint='A month that is already reconciled cannot be changed.') }}
+    {{ text('opening_balance', 'Opening Balance', b.opening_balance, errors, required=true, inputmode='decimal') }}
+    {{ text('closing_balance', 'Closing Balance', b.closing_balance, errors, required=true, inputmode='decimal') }}
+    {{ text('remarks', 'Remarks', b.remarks, errors) }}
+    <button class="btn primary wide">Save balance</button></form>
+{% else %}
+  {% set f = form or {} %}
+  <h2>{{ 'Edit bank' if edit else 'Add a bank' }}{% if edit %}<a class="icon-btn" href="/masters/banks" aria-label="Close">{{ icon('close') }}</a>{% endif %}</h2>
+  <form method="post" action="/masters/banks{{ '/%s' % edit.id if edit }}">{{ csrf(csrf_token) }}
+    {{ text('bank_name', 'Bank Name', f.bank_name, errors, required=true) }}
+    {{ text('account_number', 'Account Number', f.account_number, errors, required=true, inputmode='numeric') }}
+    {{ text('branch', 'Branch', f.branch, errors, required=true) }}
+    {{ text('ifsc_code', 'IFSC Code', f.ifsc_code, errors, required=true, placeholder='SBIN0001234') }}
+    {{ select('account_type', 'Account Type', [('Current','Current'),('Savings','Savings'),('Overdraft','Overdraft'),('Cash credit','Cash credit')], f.account_type, errors) }}
+    {{ select('statement_format', 'Statement format', [('SBI','SBI'),('ICICI','ICICI'),('Other','Other')], f.statement_format, errors) }}
+    {{ text('opening_balance', 'Opening Balance', f.opening_balance, errors, inputmode='decimal', placeholder='0.00', hint='Balance before the first statement you upload. Later closing balances come from the reconciliation.') }}
+    <button class="btn primary wide">{{ 'Save changes' if edit else 'Add bank' }}</button></form>
+{% endif %}
+</aside>
+{% endblock %}

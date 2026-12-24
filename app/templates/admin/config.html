@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text %}
+{% block title %}Configuration{% endblock %}
+{% block body_class %}{{ 'with-panel' if edit }}{% endblock %}
+{% block content %}
+<form class="narrow" method="post" action="/admin/config">{{ csrf(csrf_token) }}{% set e = {} if edit else errors %}
+  <div class="pair">{{ text('current_fy', 'Current Financial Year', form.current_fy, e, required=true) }}{{ text('session_timeout', 'Session Timeout (minutes)', form.session_timeout, e, required=true, inputmode='numeric') }}</div>
+  {{ text('financial_years', 'Financial years in the filters', form.financial_years, e) }}
+  {{ text('file_store_path', 'File Store Path', form.file_store_path, e, required=true, hint='Files stored earlier stay where they are.') }}
+  <button class="btn primary">Save settings</button></form>
+<section class="section"><h2>Statement column mapping</h2>
+{% if banks %}<div class="table"><table><thead><tr><th>Bank</th><th>Date</th><th>Narration</th><th>Debit</th><th>Credit</th><th>Balance</th><th><span class="hidden">Actions</span></th></tr></thead><tbody>
+{% for b in banks %}{% set m = mappings[b.id] %}<tr class="{{ 'selected' if edit and edit.id == b.id }}"><td>{{ labels[b.id] }}<div class="muted">{{ b.statement_format }}</div></td>{% for k in ['date', 'narration', 'debit', 'credit', 'balance'] %}<td>{{ m[k]|replace('|', ', ') or (m.amount if k in ['debit', 'credit']) }}</td>{% endfor %}<td><div class="row-actions"><a class="icon-btn" title="Edit" aria-label="Edit the mapping of {{ labels[b.id] }}" href="?edit={{ b.id }}">{{ icon('edit') }}</a></div></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><strong>No bank accounts yet</strong>The Accounts User adds them in the Bank Master.</div>{% endif %}</section>
+{% endblock %}
+{% block panel %}{% if edit %}<aside class="panel"><h2>{{ labels[edit.id] }}<a class="icon-btn" href="/admin/config" aria-label="Close">{{ icon('close') }}</a></h2>
+  <p class="hint field">Enter the column names of the statement. Separate alternatives with |. Use either Debit and Credit, or Amount and Dr/Cr.</p>
+  <form method="post" action="/admin/config/mapping/{{ edit.id }}">{{ csrf(csrf_token) }}
+  {% for key, name in fields.items() %}{{ text(key, name + ' column', mapping[key], errors) }}{% endfor %}
+  {{ text('date_format', 'Date format', mapping.date_format, errors, placeholder='%d/%m/%Y', hint='Leave empty for the usual day-month-year formats.') }}
+  {{ text('skip_rows', 'Rows to skip, starting with', mapping.skip_rows|join(', '), errors) }}
+  <button class="btn primary wide">Save mapping</button></form></aside>{% endif %}{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, pager, status %}
+{% import "recon/_lines.html" as ui %}
+{% block title %}{{ bank_label }}, {{ recon.month|month }}{% endblock %}
+{% block body_class %}{{ 'with-panel' if counts.total }}{% endblock %}
+{% block actions %}
+{{ status(recon) }}
+{% if recon.file_upload %}<a class="btn" href="/recon/{{ recon.id }}/file">{{ icon('download') }}Uploaded file</a>{% endif %}
+{% if not recon.is_completed %}
+<form method="post" action="/recon/{{ recon.id }}/run">{{ csrf(csrf_token) }}<button class="btn {{ 'primary' if recon.status == 'uploaded' }}">{{ icon('play_arrow') }}Run matching</button></form>
+{% if recon.status == 'in_review' %}<form method="post" action="/recon/{{ recon.id }}/save">{{ csrf(csrf_token) }}<button class="btn {{ 'primary' if counts.untagged }}">{{ icon('save') }}Save</button></form>{% endif %}
+{% if recon.status != 'uploaded' %}<form method="post" action="/recon/{{ recon.id }}/complete">{{ csrf(csrf_token) }}<button class="btn {{ 'primary' if not counts.untagged }}">{{ icon('done_all') }}Mark complete</button></form>{% endif %}
+{% endif %}
+{% endblock %}
+{% block content %}
+<dl class="figures small">
+  {% if recon.recon_no %}<div><dt>Reconciliation ID</dt><dd>{{ recon.recon_no }}</dd></div>{% endif %}
+  <div><dt>Opening Balance</dt><dd>{{ recon.opening_balance|inr }}</dd></div>
+  <div><dt>Total debit</dt><dd>{{ total_debit|inr }}</dd></div>
+  <div><dt>Total credit</dt><dd>{{ total_credit|inr }}</dd></div>
+  <div><dt>Closing Balance</dt><dd>{{ recon.closing_balance|inr }}</dd></div>
+</dl>
+<div class="toolbar">
+  {% set number = {'all': counts.total, 'exceptions': counts.untagged, 'tagged': counts.tagged, 'reversals': counts.reversals} %}
+  <nav class="tabs" aria-label="Lines">{% for key, name in views.items() %}<a href="?view={{ key }}" {% if key == view %}aria-current="page"{% endif %}>{{ name }} {{ number[key] }}</a>{% endfor %}</nav>
+  <form class="search" method="get"><input type="hidden" name="view" value="{{ view }}"><input type="search" name="q" value="{{ q }}" placeholder="Search narration" aria-label="Search narration"></form>
+</div>
+{% if lines %}{{ ui.table(lines, paths) }}{{ pager(request.url.path, {'view': view, 'q': q}, page_no, pages) }}
+{% elif view == 'exceptions' and not q %}<div class="empty"><strong>No untagged lines</strong>{{ 'This month is complete.' if recon.is_completed else 'Mark the month complete when you have checked the tagging.' }}</div>
+{% else %}<div class="empty"><strong>No records found</strong>There are no lines in this view.</div>{% endif %}
+{% endblock %}
+{% block panel %}{% if counts.total %}{{ ui.panel(recon, categories, vendors, projects, view, q, csrf_token, recon.is_completed) }}{% endif %}{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text, select, toggle, problem, invalid %}
+{% block title %}Category Master{% endblock %}
+{% block body_class %}with-panel{% endblock %}
+{% block content %}
+{% if nodes %}
+<div class="table"><table>
+  <thead><tr><th>Category</th><th>Level</th><th>Type</th><th><span class="hidden">Actions</span></th></tr></thead>
+  <tbody>{% for node in nodes %}<tr class="{{ 'off' if not node.active }} {{ 'selected' if edit and edit.id == node.id }}">
+    <td><div class="d{{ node.level - 1 }}">{{ node.name }}{% if not node.active %} <span class="chip">Inactive</span>{% endif %}</div></td>
+    <td>{{ node.level }}</td><td>{{ node.type|capitalize }}</td>
+    <td><div class="row-actions">
+      {% if node.active and node.level < 6 %}<a class="icon-btn" title="Add a category below" aria-label="Add a category below {{ node.name }}" href="?parent={{ node.id }}">{{ icon('add') }}</a>{% endif %}
+      <a class="icon-btn" title="Edit" aria-label="Edit {{ node.name }}" href="?edit={{ node.id }}">{{ icon('edit') }}</a>
+      {{ toggle('/masters/categories/%s/active' % node.id, csrf_token, node.active, node.name) }}
+      <form method="post" action="/masters/categories/{{ node.id }}/delete" data-confirm="Delete {{ node.name }}? This cannot be undone.">{{ csrf(csrf_token) }}<button class="icon-btn" title="Delete" aria-label="Delete {{ node.name }}">{{ icon('delete') }}</button></form>
+    </div></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><strong>No categories yet</strong>Start with level 1, such as Income and Expenditure.</div>{% endif %}
+{% endblock %}
+{% block panel %}
+{% set f = form or {} %}
+<aside class="panel">
+  <h2>{{ 'Edit category' if edit else 'Add a category' }}{% if edit or f.parent_id %}<a class="icon-btn" href="/masters/categories" aria-label="Close">{{ icon('close') }}</a>{% endif %}</h2>
+  <form method="post" action="/masters/categories{{ '/%s' % edit.id if edit }}">{{ csrf(csrf_token) }}
+    {% if not edit %}
+    <div class="field"><label for="level">Level</label><select id="level" name="level">{% for n in levels %}<option value="{{ n }}" {% if f.level|string == n|string %}selected{% endif %}>Level {{ n }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="parent_id">Parent category</label>
+      <select id="parent_id" name="parent_id" data-level-source="level" data-level-offset="-1" {{ invalid(errors, 'parent_id') }}><option value="">Select the parent</option>
+      {% for node in nodes if node.active %}<option value="{{ node.id }}" data-level="{{ node.level }}" {% if f.parent_id|string == node.id|string %}selected{% endif %}>{{ node.path }}</option>{% endfor %}</select>
+      {{ problem(errors, 'parent_id') }}</div>
+    <div id="type-field">{{ select('type', 'Type', [('expenditure', 'Expenditure'), ('income', 'Income')], f.type, errors) }}</div>
+    {% endif %}
+    {{ text('name', 'Category name', f.name, errors, required=true) }}
+    <button class="btn primary wide">{{ 'Save changes' if edit else 'Add category' }}</button></form>
+</aside>
+{% endblock %}

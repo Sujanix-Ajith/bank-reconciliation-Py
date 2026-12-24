@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text, select %}
+{% block title %}Users and Roles{% endblock %}
+{% block body_class %}with-panel{% endblock %}
+{% block content %}
+{% if issued %}<div class="notice info" role="status">{{ icon('key') }}<div>Temporary password for {{ issued.login_id }}: <strong class="mono">{{ issued.password }}</strong><br>It is shown only once. The user chooses a new one at the first login.</div></div>{% endif %}
+<div class="table"><table><thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Status</th><th>Last login</th><th><span class="hidden">Actions</span></th></tr></thead><tbody>
+{% for u in users %}<tr class="{{ 'off' if not u.active }} {{ 'selected' if edit and edit.id == u.id }}"><td>{{ u.login_id }}</td><td>{{ u.name }}</td><td>{{ u.role_label }}</td><td><span class="chip {{ 'good' if u.active }}">{{ 'Active' if u.active else 'Inactive' }}</span></td><td class="nowrap">{{ u.last_login_at.strftime('%d-%m-%Y %H:%M') if u.last_login_at else 'Never' }}</td>
+<td><div class="row-actions"><a class="icon-btn" title="Edit" aria-label="Edit {{ u.login_id }}" href="?edit={{ u.id }}">{{ icon('edit') }}</a></div></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block panel %}
+{% set f = form or {} %}
+<aside class="panel"><h2>{{ edit.login_id if edit else 'Add a user' }}{% if edit %}<a class="icon-btn" href="/admin/users" aria-label="Close">{{ icon('close') }}</a>{% endif %}</h2>
+  <form method="post" action="/admin/users{{ '/%s' % edit.id if edit }}">{{ csrf(csrf_token) }}
+    {% if not edit %}{{ text('login_id', 'User ID', f.login_id, errors, required=true) }}{% endif %}
+    {{ text('name', 'User Name', f.name, errors, required=true) }}
+    {{ select('role', 'Role', roles.items()|list, f.role, errors, empty='Select the role', required=true) }}
+    {% if edit %}{{ select('active', 'Status', [('1', 'Active'), ('0', 'Inactive')], '1' if f.active else '0') }}{% endif %}
+    <button class="btn primary wide">{{ 'Save changes' if edit else 'Add user' }}</button></form>
+  {% if edit %}<hr><form method="post" action="/admin/users/{{ edit.id }}/reset" data-confirm="Reset the password of {{ edit.login_id }}? They are logged out.">{{ csrf(csrf_token) }}<button class="btn wide">{{ icon('key') }}Reset password</button></form>{% endif %}
+</aside>{% endblock %}

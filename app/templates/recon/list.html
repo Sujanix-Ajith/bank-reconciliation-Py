@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status %}
+{% block title %}Statements{% endblock %}
+{% block actions %}<a class="btn primary" href="/statements/upload">{{ icon('upload_file') }}Upload</a>{% endblock %}
+{% block content %}
+<div class="toolbar"><form method="get"><select name="bank_id" aria-label="Bank" data-autosubmit><option value="">All banks</option>{% for b in banks %}<option value="{{ b.id }}" {% if b.id == bank_id %}selected{% endif %}>{{ labels[b.id] }}</option>{% endfor %}</select></form></div>
+{% if items %}
+<div class="table"><table>
+  <thead><tr><th>Month</th><th>Bank</th><th>ID</th><th>Status</th><th class="num">Lines</th><th class="num">Untagged</th><th class="num">Opening Balance</th><th class="num">Closing Balance</th></tr></thead>
+  <tbody>{% for r in items %}<tr><td class="nowrap"><a href="/recon/{{ r.id }}">{{ r.month|month }}</a></td><td>{{ labels[r.bank_id] }}</td><td class="nowrap">{{ r.recon_no or '' }}</td><td>{{ status(r) }}</td>
+    <td class="num">{{ lines.get(r.id, 0) }}</td><td class="num">{{ untagged.get(r.id, 0) }}</td><td class="num">{{ r.opening_balance|inr }}</td><td class="num">{{ r.closing_balance|inr }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><strong>No statements yet</strong>Upload a monthly bank statement to start.</div>{% endif %}
+{% endblock %}

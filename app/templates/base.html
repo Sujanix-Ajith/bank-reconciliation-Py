@@ -1,0 +1,82 @@
+{% from "macros.html" import icon, csrf %}
+{% macro item(url, name, symbol, exact=false) %}
+{% set path = request.url.path %}
+<a class="item" href="{{ url }}" {% if path == url or (not exact and path.startswith(url + '/')) %}aria-current="page"{% endif %}>{{ icon(symbol) }}{{ name }}</a>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Bank Reconciliation</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <script src="/static/theme.js?v={{ version }}"></script>
+  <link rel="stylesheet" href="/static/app.css?v={{ version }}">
+  <script src="/static/app.js?v={{ version }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+{% block frame %}
+<div class="shell">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="/">{{ icon('account_balance') }}Bank Reconciliation</a>
+    {% if user and not user.must_change %}
+    {% if user.role != 'admin' %}{{ item('/', 'Overview', 'home', true) }}{% endif %}
+    {% if user.role == 'accounts' %}
+    <h2>Reconciliation</h2>
+    {{ item('/statements/upload', 'Upload', 'upload_file') }}
+    {{ item('/recon', 'Statements', 'fact_check', request.url.path == '/recon/exceptions') }}
+    {{ item('/recon/exceptions', 'Exceptions', 'error') }}
+    {{ item('/rules', 'Narration rules', 'rule') }}
+    {% endif %}
+    {% if user.role != 'admin' %}
+    <h2>Dashboards</h2>
+    {{ item('/dashboards/projects', 'Project Dashboard', 'space_dashboard') }}
+    {{ item('/dashboards/banks', 'Bank Dashboard', 'bar_chart') }}
+    <h2>Reports</h2>
+    {{ item('/reports/annual', 'Annual Statement', 'calendar_month') }}
+    {{ item('/reports/vendor', 'Vendor Statement', 'receipt_long') }}
+    {{ item('/reports/category', 'Category Wise Statement', 'account_tree') }}
+    {{ item('/exports', 'Large exports', 'cloud_download') }}
+    {% endif %}
+    {% if user.role == 'accounts' %}
+    <h2>Masters</h2>
+    {{ item('/masters/banks', 'Bank Master', 'account_balance') }}
+    {{ item('/masters/categories', 'Category Master', 'category') }}
+    {{ item('/masters/vendors', 'Vendor Master', 'storefront') }}
+    {{ item('/masters/projects', 'Project Master', 'folder') }}
+    {% endif %}
+    {% if user.role == 'admin' %}
+    <h2>Administration</h2>
+    {{ item('/admin/users', 'Users and Roles', 'manage_accounts') }}
+    {{ item('/admin/config', 'Configuration', 'tune') }}
+    {{ item('/admin/activity', 'Activity log', 'history') }}
+    {% endif %}
+    {% endif %}
+    {% if user %}
+    <div class="nav-foot">
+      <div class="who"><strong>{{ user.name }}</strong><span class="muted">{{ user.role_label }}</span></div>
+      {{ item('/password', 'Change password', 'key') }}
+      <form method="post" action="/logout">{{ csrf(csrf_token) }}<button class="item">{{ icon('logout') }}Log out</button></form>
+    </div>
+    {% endif %}
+  </nav>
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu-button" id="menu" aria-label="Menu">{{ icon('menu') }}</button>
+      <h1>{{ self.title() }}</h1>
+      {% block actions %}{% endblock %}
+      <button class="icon-btn" id="theme" aria-label="Switch between light and dark" title="Light or dark">{{ icon('dark_mode') }}</button>
+    </header>
+    <div class="body {% block body_class %}{% endblock %}">
+      <main class="content" id="content" tabindex="-1">
+        {% if flash %}<div class="notice {{ 'error-box' if flash.kind == 'error' }}" role="status">{{ icon('error' if flash.kind == 'error' else 'check_circle') }}<div>{{ flash.text }}</div></div>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+      {% block panel %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+</body>
+</html>

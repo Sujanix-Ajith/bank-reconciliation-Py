@@ -1,0 +1,48 @@
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg?v={{ version }}#{{ name }}"></use></svg>{% endmacro %}
+
+{% macro csrf(token) %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endmacro %}
+
+{% macro problem(errors, name) %}{% if errors[name] %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+
+{% macro invalid(errors, name) %}{% if errors[name] %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+
+{% macro text(name, label, value="", errors={}, type="text", hint="", required=false, placeholder="", readonly=false, autocomplete="off", inputmode="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}" autocomplete="{{ autocomplete }}"
+    {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+    {% if required %}required{% endif %} {% if readonly %}readonly{% endif %} {{ invalid(errors, name) }}>
+  {{ problem(errors, name) }}
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(name, label, options, value=none, errors={}, empty=none, required=false) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}" {% if required %}required{% endif %} {{ invalid(errors, name) }}>
+    {% if empty is not none %}<option value="">{{ empty }}</option>{% endif %}
+    {% for key, text in options %}<option value="{{ key }}" {% if key|string == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  {{ problem(errors, name) }}
+</div>
+{% endmacro %}
+
+{% macro toggle(url, token, active, name) %}
+<form method="post" action="{{ url }}" {% if active %}data-confirm="Deactivate {{ name }}? Past reconciliations keep it."{% endif %}>
+  {{ csrf(token) }}<input type="hidden" name="active" value="{{ 0 if active else 1 }}">
+  <button class="icon-btn" title="{{ 'Deactivate' if active else 'Activate' }}" aria-label="{{ 'Deactivate' if active else 'Activate' }} {{ name }}">{{ icon('visibility_off' if active else 'visibility') }}</button>
+</form>
+{% endmacro %}
+
+{% macro pager(url, query, page_no, pages) %}
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  <span>Page {{ page_no }} of {{ pages }}</span>
+  {% if page_no > 1 %}<a class="icon-btn" aria-label="Previous page" href="{{ url }}?{{ dict(query, page_no=page_no - 1)|urlencode }}">{{ icon('chevron_left') }}</a>{% endif %}
+  {% if page_no < pages %}<a class="icon-btn" aria-label="Next page" href="{{ url }}?{{ dict(query, page_no=page_no + 1)|urlencode }}">{{ icon('chevron_right') }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro status(item) %}<span class="chip {{ {'completed': 'good', 'saved': 'blue', 'in_review': 'warn'}.get(item.status, '') }}">{{ item.status_label }}</span>{% endmacro %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, pager %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+<div class="toolbar"><form method="get"><select name="action" aria-label="Action" data-autosubmit><option value="">All actions</option>{% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a|replace('_', ' ')|capitalize }}</option>{% endfor %}</select></form><span class="muted">{{ total }} entries</span></div>
+{% if rows %}<div class="table"><table><thead><tr><th>Date and time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="nowrap">{{ r.created_at.strftime('%d-%m-%Y %H:%M:%S') }}</td><td>{{ r.causer.login_id if r.causer else '' }}</td><td class="nowrap">{{ r.action|replace('_', ' ')|capitalize }}</td><td>{{ r.description }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager('/admin/activity', {'action': action}, page_no, pages) }}
+{% else %}<div class="empty"><strong>No records found</strong>Nothing is logged for this action.</div>{% endif %}
+{% endblock %}

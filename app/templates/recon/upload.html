@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, select %}
+{% block title %}Upload statement{% endblock %}
+{% block content %}
+{% if problem %}<div class="notice error-box" role="alert">{{ icon('error') }}<div>{{ problem.message }} Nothing was saved.
+  {% if problem.details %}<ul>{% for line in problem.details[:200] %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endif %}
+{% if not banks %}<div class="empty"><strong>No bank accounts yet</strong>Add a bank before you upload a statement.<br><a class="btn primary" href="/masters/banks">Add a bank</a></div>
+{% else %}
+<form class="narrow" id="upload" method="post" enctype="multipart/form-data">{{ csrf(csrf_token) }}
+  <div class="pair">
+    {{ select('year', 'Year', years|zip(years)|list, form.year) }}
+    <div class="field"><label for="month">Month</label><select id="month" name="month">{% for m in months %}<option value="{{ loop.index }}" {% if loop.index|string == form.month|string %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label for="bank_id">Bank</label><select id="bank_id" name="bank_id" required><option value="">Select the bank</option>{% for b in banks %}<option value="{{ b.id }}" {% if b.id|string == form.bank_id|string %}selected{% endif %}>{{ b.bank_name }}, {{ b.branch }} ({{ b.masked_account }})</option>{% endfor %}</select></div>
+  <div class="field"><label for="previous">Closing balance of the previous month</label><input id="previous" readonly tabindex="-1" class="num"><p class="hint" id="previous-note" aria-live="polite"></p></div>
+  <div class="field"><label for="file">Bank statement</label><input id="file" type="file" name="file" accept=".xls,.xlsx,.csv" required><p class="hint">XLS, XLSX or CSV as downloaded from the bank, up to 10 MB.</p></div>
+  <div class="actions"><button class="btn primary">{{ icon('upload_file') }}Upload</button><a class="btn" id="template" href="/statements/template">{{ icon('download') }}Download template</a></div>
+</form>{% endif %}
+{% endblock %}

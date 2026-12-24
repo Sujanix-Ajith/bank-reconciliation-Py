@@ -1,0 +1,19 @@
+# /etc/systemd/system/bankrecon.service
+[Unit]
+Description=Bank Reconciliation
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=bankrecon
+WorkingDirectory=/opt/bankrecon
+Environment=PATH=/opt/bankrecon/.venv/bin:/usr/bin:/bin TZ=Asia/Kolkata BIND=127.0.0.1
+ExecStart=/bin/sh deploy/start.sh
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/data/bankrecon
+
+[Install]
+WantedBy=multi-user.target

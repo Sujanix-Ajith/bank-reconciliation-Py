@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text, select %}
+{% block title %}Narration rules{% endblock %}
+{% block body_class %}with-panel{% endblock %}
+{% block content %}
+{% if rules %}
+<div class="table"><table><thead><tr><th class="num">Priority</th><th>Narration contains</th><th>Category</th><th>Vendor</th><th>Project</th><th><span class="hidden">Actions</span></th></tr></thead>
+<tbody>{% for r in rules %}<tr class="{{ 'selected' if edit and edit.id == r.id }}"><td class="num">{{ r.priority }}</td><td class="narration">{{ r.narration_pattern }}</td><td>{{ paths[r.category_id] }}</td><td>{{ r.vendor.vendor_name if r.vendor }}</td><td>{{ r.project.name if r.project }}</td>
+  <td><div class="row-actions"><a class="icon-btn" title="Edit" aria-label="Edit rule {{ r.narration_pattern }}" href="?edit={{ r.id }}">{{ icon('edit') }}</a>
+  <form method="post" action="/rules/{{ r.id }}/remove" data-confirm="Remove this rule? Earlier tagging stays as it is.">{{ csrf(csrf_token) }}<button class="icon-btn" title="Remove" aria-label="Remove rule {{ r.narration_pattern }}">{{ icon('delete') }}</button></form></div></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><strong>No narration rules yet</strong>Add one here, or save one while you tag the exceptions.</div>{% endif %}
+{% endblock %}
+{% block panel %}
+{% set f = form or {} %}
+<aside class="panel"><h2>{{ 'Edit rule' if edit else 'Add a rule' }}{% if edit %}<a class="icon-btn" href="/rules" aria-label="Close">{{ icon('close') }}</a>{% endif %}</h2>
+  <form method="post" action="/rules{{ '/%s' % edit.id if edit }}">{{ csrf(csrf_token) }}
+    {{ text('pattern', 'Narration contains', f.pattern, errors, required=true, placeholder='NEFT ABC TRADERS', hint='All words must appear in this order. Dates, amounts and reference numbers are ignored.') }}
+    {{ text('priority', 'Priority', f.priority or 10, errors, type='number', hint='1 is applied first. When two rules of the same priority match, the line goes to the exceptions.') }}
+    {{ select('category_id', 'Category', categories|map(attribute='id')|zip(categories|map(attribute='path'))|list, f.category_id, errors, empty='Select the category', required=true) }}
+    {{ select('vendor_id', 'Vendor', vendors|map(attribute='id')|zip(vendors|map(attribute='vendor_name'))|list, f.vendor_id, errors, empty='No vendor') }}
+    {{ select('project_id', 'Project', projects|map(attribute='id')|zip(projects|map(attribute='name'))|list, f.project_id, errors, empty='No project') }}
+    <button class="btn primary wide">{{ 'Save changes' if edit else 'Add rule' }}</button></form></aside>
+{% endblock %}

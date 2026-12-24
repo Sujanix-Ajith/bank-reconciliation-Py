@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, text, toggle %}
+{% block title %}Project Master{% endblock %}
+{% block body_class %}with-panel{% endblock %}
+{% block content %}
+{% if projects %}
+<div class="table"><table>
+  <thead><tr><th>Project</th><th>Description</th><th><span class="hidden">Actions</span></th></tr></thead>
+  <tbody>{% for p in projects %}<tr class="{{ 'off' if p.deleted_at }} {{ 'selected' if edit and edit.id == p.id }}">
+    <td>{{ p.name }}{% if p.deleted_at %} <span class="chip">Inactive</span>{% endif %}</td><td>{{ p.description or '' }}</td>
+    <td><div class="row-actions"><a class="icon-btn" title="Edit" aria-label="Edit {{ p.name }}" href="?edit={{ p.id }}">{{ icon('edit') }}</a>
+      {{ toggle('/masters/projects/%s/active' % p.id, csrf_token, not p.deleted_at, p.name) }}</div></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<div class="empty"><strong>No projects yet</strong>Add the projects that transactions belong to.</div>{% endif %}
+{% endblock %}
+{% block panel %}
+{% set f = form or {} %}
+<aside class="panel">
+  <h2>{{ 'Edit project' if edit else 'Add a project' }}{% if edit %}<a class="icon-btn" href="/masters/projects" aria-label="Close">{{ icon('close') }}</a>{% endif %}</h2>
+  <form method="post" action="/masters/projects{{ '/%s' % edit.id if edit }}">{{ csrf(csrf_token) }}
+    {{ text('name', 'Project name', f.name, errors, required=true) }}
+    {{ text('description', 'Description', f.description, errors) }}
+    <button class="btn primary wide">{{ 'Save changes' if edit else 'Add project' }}</button></form>
+</aside>
+{% endblock %}

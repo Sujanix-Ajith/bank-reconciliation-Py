@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, select %}
+{% block title %}{{ title }}{% endblock %}
+{% block body_class %}with-panel panel-first{% endblock %}
+{% block actions %}{% if data.rows %}{% set q = {'year': year, field: selected or ''} %}
+<a class="btn" href="?{{ dict(q, format='xlsx')|urlencode }}">{{ icon('table_view') }}Excel</a><a class="btn" href="?{{ dict(q, format='pdf')|urlencode }}">{{ icon('picture_as_pdf') }}PDF</a>{% endif %}{% endblock %}
+{% block content %}
+{% if data.rows %}
+<dl class="figures"><div><dt>Income</dt><dd>{{ data.income|inr }}</dd></div><div><dt>Expenditure</dt><dd>{{ data.expenditure|inr }}</dd></div><div><dt>Net</dt><dd>{{ data.net|inr }}</dd></div></dl>
+<div class="table"><table><thead><tr><th>{{ group }} and accounting head</th><th class="num">Income</th><th class="num">Expenditure</th><th class="num">Net</th></tr></thead>
+{% for name, part in data.groups %}<tbody><tr class="head"><td>{{ name }}</td><td class="num">{{ part.income|inr }}</td><td class="num">{{ part.expenditure|inr }}</td><td class="num">{{ part.net|inr }}</td></tr>
+{% for r in part.rows %}<tr><td><div class="d1">{{ r.head }}</div></td><td class="num">{{ r.income|inr if r.income }}</td><td class="num">{{ r.expenditure|inr if r.expenditure }}</td><td class="num">{{ r.net|inr }}</td></tr>{% endfor %}</tbody>{% endfor %}</table></div>
+{% else %}<div class="empty"><strong>No records found</strong>Only months that are marked complete are counted.</div>{% endif %}
+{% endblock %}
+{% block panel %}<aside class="panel"><h2>Filters</h2><form method="get">
+  {{ select('year', 'Financial Year', years|zip(years)|list, year) }}
+  {{ select(field, group, labels.items()|list, selected, empty='All') }}
+  <button class="btn primary wide">Apply</button></form></aside>{% endblock %}
