@@ -9,7 +9,7 @@ def format_inr(value: Decimal | None) -> str:
         return ""
     whole, _, fraction = f"{abs(value):.2f}".partition(".")
     head, tail = whole[:-3], whole[-3:]
-    groups = []
+    groups: list[str] = []
     while head:
         groups.insert(0, head[-2:])
         head = head[:-2]

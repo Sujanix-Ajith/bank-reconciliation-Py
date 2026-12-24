@@ -1,0 +1,11 @@
+# Public demo on Render, with dummy data only.
+services:
+  - type: web
+    name: bank-reconciliation-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/Dockerfile
+    dockerCommand: sh deploy/start-demo.sh
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass

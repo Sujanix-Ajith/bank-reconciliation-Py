@@ -17,7 +17,7 @@ from app.core.dates import month_label, parse_month
 from app.core.errors import AccessDenied, AppError, LoginRequired
 from app.core.models import ROLE_ACCOUNTS, ROLE_ADMIN, ROLE_REVIEWER, User, UserSession
 from app.core.money import format_inr
-from app.core.settings import BASE_DIR
+from app.core.settings import BASE_DIR, get_settings
 from app.services import audit, auth
 from app.services.matching import normalise
 
@@ -28,6 +28,7 @@ templates.env.filters["month"] = month_label
 templates.env.filters["normalise"] = normalise
 templates.env.filters["zip"] = zip
 # A changed stylesheet or script gets a new address, so browsers never use an old copy.
+templates.env.globals["demo"] = lambda: get_settings().is_demo
 templates.env.globals["version"] = hashlib.sha256(
     b"".join(p.read_bytes() for p in sorted((BASE_DIR / "app" / "static").glob("*.[cj]s*")))
 ).hexdigest()[:12]
@@ -49,6 +50,10 @@ async def _posted_token(request: Request) -> str:
 Form = Annotated[FormData, Depends(read_form)]
 
 
+def _is_locked_in_demo(path: str) -> bool:
+    return path.startswith("/admin/") or path == "/password"
+
+
 def current_session(
     request: Request, db: Db, posted: Annotated[str, Depends(_posted_token)]
 ) -> UserSession:
@@ -60,6 +65,8 @@ def current_session(
         posted.encode(), session.csrf_token.encode()
     ):
         raise AccessDenied("The form has expired. Open the page again and retry.")
+    if request.method == "POST" and get_settings().is_demo and _is_locked_in_demo(request.url.path):
+        raise AccessDenied("Users, passwords and settings cannot be changed in the public demo.")
     request.state.session = session
     request.state.view = {
         "user": {

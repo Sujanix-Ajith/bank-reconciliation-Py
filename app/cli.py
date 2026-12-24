@@ -105,7 +105,7 @@ def demo() -> None:
         account.password, account.must_change_password = auth.hash_password("Test@1234"), False
     db.commit()
     user = db.scalars(select(User).where(User.role == "accounts")).one()
-    tree = {}
+    tree: dict[str, int] = {}
     for path, kind in (
         ("Income", "income"),
         ("Income/Client receipts", "income"),

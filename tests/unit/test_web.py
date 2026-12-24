@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.models import ActivityLog, Bank, ExportJob, Reconciliation, User, UserSession
+from app.core.settings import Settings
 from app.main import app
 from app.reports import common
 from app.services import config
@@ -370,6 +371,17 @@ def test_logs_hold_no_account_numbers_or_narrations(browser, world, db, caplog):
         f"{x.description} {x.properties}" for x in db.scalars(select(ActivityLog))
     )
     assert "000111222333" not in logged and "ABC TRADERS" not in logged
+
+
+def test_public_demo_locks_users_passwords_and_settings(visitor, users, monkeypatch):
+    """The demo logins are public, so nobody may lock out the others."""
+    monkeypatch.setattr(Settings, "is_demo", property(lambda self: True))
+    assert "Password: Test@1234" in visitor.get("/login").text
+    page = visitor.login("admin01")
+    assert "Public demo with dummy data" in page.text
+    for url in ("/password", "/admin/config", "/admin/users", f"/admin/users/{users['admin'].id}"):
+        response = visitor.post(url)
+        assert response.status_code == 403 and "public demo" in response.text
 
 
 def test_unknown_page_and_health(browser):

@@ -70,6 +70,7 @@
     </header>
     <div class="body {% block body_class %}{% endblock %}">
       <main class="content" id="content" tabindex="-1">
+        {% if demo() %}<div class="notice info">{{ icon('info') }}<div>Public demo with dummy data. Anyone can see what is entered here, so do not upload real statements. Everything is reset regularly.</div></div>{% endif %}
         {% if flash %}<div class="notice {{ 'error-box' if flash.kind == 'error' }}" role="status">{{ icon('error' if flash.kind == 'error' else 'check_circle') }}<div>{{ flash.text }}</div></div>{% endif %}
         {% block content %}{% endblock %}
       </main>

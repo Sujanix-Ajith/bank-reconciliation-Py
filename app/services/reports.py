@@ -177,7 +177,8 @@ def project_dashboard(db: Session, year: str, project_id: int | None = None) -> 
 def bank_dashboard(db: Session, year: str, bank_id: int | None = None) -> Dashboard:
     """Return income and expenditure by bank and accounting head."""
     where = [Reconciliation.bank_id == bank_id] if bank_id else []
-    return _dashboard(db, year, Reconciliation.bank_id, {**bank_labels(db)}, where)
+    labels: dict[int | None, str] = dict(bank_labels(db).items())
+    return _dashboard(db, year, Reconciliation.bank_id, labels, where)
 
 
 def bank_labels(db: Session) -> dict[int, str]:
@@ -195,7 +196,7 @@ def bank_labels(db: Session) -> dict[int, str]:
 
 
 def _lines_query(year: str) -> Select[Any]:
-    query = (
+    query: Select[Any] = (
         select(
             ReconDetail.date,
             Reconciliation.bank_id,

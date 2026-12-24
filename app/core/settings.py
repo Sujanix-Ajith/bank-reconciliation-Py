@@ -25,6 +25,11 @@ class Settings:
         """Return True when the application runs in production mode."""
         return self.env == "production"
 
+    @property
+    def is_demo(self) -> bool:
+        """Return True for the public demo, which holds dummy data and shows its logins."""
+        return self.env == "demo"
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -197,8 +197,13 @@ def list_masters[MasterT: (Bank, Category, Vendor, Project)](
     db: Session, model: type[MasterT], active: bool = True, search: str = ""
 ) -> list[MasterT]:
     """List master records by name."""
-    column = {Bank: Bank.bank_name, Vendor: Vendor.vendor_name}.get(model, None)
-    column = column if column is not None else model.name  # type: ignore[union-attr]
+    names: dict[Any, Any] = {
+        Bank: Bank.bank_name,
+        Vendor: Vendor.vendor_name,
+        Category: Category.name,
+        Project: Project.name,
+    }
+    column = names[model]
     query = select(model).order_by(column)
     if active:
         query = query.where(model.deleted_at.is_(None))

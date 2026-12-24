@@ -229,7 +229,9 @@ class Migration:
                 deleted_at=row["deleted_at"],
             )
             self.categories[(row["id"],)] = self._add(item)
-        paths = {(row["category_id"], row["id"]) for row in tags.values() if _tag_number(row) == 1}
+        paths: set[tuple[int, ...]] = {
+            (row["category_id"], row["id"]) for row in tags.values() if _tag_number(row) == 1
+        }
         for detail in self.source.rows("tbl_recon_details"):
             if detail["category_id"]:
                 path = (int(detail["category_id"]), *tag_path(detail))

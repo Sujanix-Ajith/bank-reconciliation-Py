@@ -31,12 +31,15 @@ jobs:
       - run: ruff check .
       - run: mypy app migration
       - name: Tests on SQLite with coverage
+        if: ${{ !cancelled() }}
         run: pytest -q -n auto --cov=app --cov=migration --cov-report=term --cov-fail-under=80
       - name: Tests on MySQL 8
+        if: ${{ !cancelled() }}
         run: pytest -q
         env:
           TEST_DATABASE_URL: ${{ env.MYSQL }}/bankrecon_test?charset=utf8mb4
       - name: Schema migration on MySQL 8
+        if: ${{ !cancelled() }}
         run: |
           mysql -h 127.0.0.1 -uroot -pci-only -e "CREATE DATABASE bankrecon CHARACTER SET utf8mb4"
           export DATABASE_URL="$MYSQL/bankrecon?charset=utf8mb4"
@@ -44,6 +47,7 @@ jobs:
           alembic upgrade head
           alembic check
       - name: Production image starts
+        if: ${{ !cancelled() }}
         run: |
           docker build -f deploy/Dockerfile -t bankrecon .
           docker run -d --name app --network host \
@@ -51,3 +55,10 @@ jobs:
             -e ENCRYPTION_KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())") \
             bankrecon
           curl --retry 20 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/health || (docker logs app; exit 1)
+      - name: Demo starts
+        if: ${{ !cancelled() }}
+        run: |
+          docker rm -f app
+          docker run -d --name demo -p 8000:8000 bankrecon sh deploy/start-demo.sh
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/health || (docker logs demo; exit 1)
+          curl -fsS http://127.0.0.1:8000/login | grep -q "Public demo"

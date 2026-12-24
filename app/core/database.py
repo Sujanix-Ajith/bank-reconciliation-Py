@@ -19,7 +19,7 @@ CENT = Decimal("0.01")
 class Base(DeclarativeBase):
     """Base class of all models."""
 
-    __table_args__ = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"}
+    __table_args__: Any = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"}
 
 
 class Money(TypeDecorator):

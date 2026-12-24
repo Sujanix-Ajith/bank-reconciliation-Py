@@ -11,6 +11,7 @@
     {{ text('login_id', 'User ID', login_id, required=true, autocomplete='username') }}
     {{ text('password', 'Password', type='password', required=true, autocomplete='current-password') }}
     <button class="btn primary wide">Log in</button></form>
-  <p class="hint">Forgot your password? Contact the administrator.</p>
+  {% if demo() %}<p class="hint">Public demo with dummy data. Do not enter real bank data.<br>User ID: accounts01, reviewer01 or admin01<br>Password: Test@1234</p>
+  {% else %}<p class="hint">Forgot your password? Contact the administrator.</p>{% endif %}
 </div></main>
 {% endblock %}
